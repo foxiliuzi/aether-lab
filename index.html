@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AETHER LAB · 数字造物实验室 | Three.js · WebGL · GSAP</title>
+  <meta name="description" content="前端能力与网页设计全面测试：Three.js、GLSL 着色器、粒子流场、PBR 材质、Matter.js 物理引擎与生成艺术。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2308090c'/%3E%3Cpath d='M32 12L52 50H41L32 31L23 50H12L32 12Z' fill='%23ccff00'/%3E%3C/svg%3E" />
+</head>
+<body data-theme="lime">
+  <!-- 噪点覆盖层 -->
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- 自定义光标 -->
+  <div class="cursor-dot" aria-hidden="true"></div>
+  <div class="cursor-ring" aria-hidden="true"><span class="cursor-label"></span></div>
+
+  <!-- 预加载器 -->
+  <div class="preloader" id="preloader">
+    <div class="preloader-inner">
+      <div class="preloader-meta mono">
+        <span>AETHER DIGITAL LAB</span>
+        <span>INITIALIZING WEBGL…</span>
+      </div>
+      <div class="preloader-count" id="preloader-count">00</div>
+      <div class="preloader-bar"><div class="preloader-bar-fill" id="preloader-bar-fill"></div></div>
+      <div class="preloader-sub mono">THREE.JS · GLSL · GSAP · MATTER.JS · LENIS</div>
+    </div>
+  </div>
+
+  <!-- 顶部滚动进度 -->
+  <div class="scroll-progress"><div class="scroll-progress-fill" id="scroll-progress-fill"></div></div>
+
+  <!-- 顶部导航 HUD -->
+  <header class="site-header" id="site-header">
+    <a href="#hero" class="brand nav-link" data-scroll="#hero" data-cursor="顶部">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <polygon points="20,3 37,33 3,33" stroke="currentColor" stroke-width="2" />
+        <circle cx="20" cy="23" r="5" fill="var(--accent)" />
+      </svg>
+      <span class="brand-text">AETHER<span class="brand-tag mono">LAB</span></span>
+    </a>
+
+    <nav class="main-nav mono" aria-label="章节导航">
+      <a href="#hero" data-scroll="#hero" class="active">00 宇宙</a>
+      <a href="#physics" data-scroll="#physics">01 物理</a>
+      <a href="#particles" data-scroll="#particles">02 粒子</a>
+      <a href="#studio" data-scroll="#studio">03 材质</a>
+      <a href="#art" data-scroll="#art">04 生成</a>
+      <a href="#motion" data-scroll="#motion">05 交互</a>
+    </nav>
+
+    <div class="header-right">
+      <div class="fps-badge mono" title="实时帧率"><span class="fps-dot"></span><span id="fps-value">60</span> FPS</div>
+      <div class="theme-swatches" role="group" aria-label="主题色">
+        <button class="swatch active" data-accent="lime" style="--sw:#ccff00" aria-label="酸性青柠" data-cursor="换肤"></button>
+        <button class="swatch" data-accent="cyan" style="--sw:#00f0ff" aria-label="赛博青蓝" data-cursor="换肤"></button>
+        <button class="swatch" data-accent="rose" style="--sw:#ff3d71" aria-label="霓虹洋红" data-cursor="换肤"></button>
+      </div>
+      <button class="audio-btn mono" id="audio-toggle" aria-pressed="false" data-cursor="声音">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path class="audio-waves" d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14" opacity="0.35"/></svg>
+        <span id="audio-label">SOUND OFF</span>
+      </button>
+      <button class="menu-toggle" id="menu-toggle" aria-label="菜单"><span></span><span></span></button>
+    </div>
+  </header>
+
+  <!-- 移动端全屏菜单 -->
+  <div class="mobile-menu" id="mobile-menu">
+    <a href="#hero" data-scroll="#hero">00 / 实时宇宙</a>
+    <a href="#physics" data-scroll="#physics">01 / 物理沙盒</a>
+    <a href="#particles" data-scroll="#particles">02 / 粒子流场</a>
+    <a href="#studio" data-scroll="#studio">03 / 材质工作室</a>
+    <a href="#art" data-scroll="#art">04 / 生成画板</a>
+    <a href="#motion" data-scroll="#motion">05 / 微交互展</a>
+  </div>
+
+  <!-- 右侧章节指示器 -->
+  <aside class="section-rail" aria-label="快速定位">
+    <button data-scroll="#hero" data-tip="实时宇宙" class="active"></button>
+    <button data-scroll="#physics" data-tip="物理沙盒"></button>
+    <button data-scroll="#particles" data-tip="粒子流场"></button>
+    <button data-scroll="#studio" data-tip="材质工作室"></button>
+    <button data-scroll="#art" data-tip="生成艺术"></button>
+    <button data-scroll="#motion" data-tip="微交互"></button>
+  </aside>
+
+  <main id="smooth-content">
+    <!-- HERO -->
+    <section class="hero" id="hero">
+      <canvas id="hero-canvas" class="hero-canvas" data-cursor="点按脉冲"></canvas>
+      <div class="hero-grid-lines" aria-hidden="true"></div>
+
+      <div class="hero-content">
+        <div class="hero-eyebrow mono reveal-up">
+          <span class="pill-dot"></span> CREATIVE FRONTEND LABORATORY — 前端能力全面测试
+        </div>
+        <h1 class="hero-title">
+          <span class="hero-line"><span class="hero-line-inner">数字造物</span></span>
+          <span class="hero-line"><span class="hero-line-inner outline-text">AETHER</span><span class="hero-line-inner accent-dot">.</span></span>
+        </h1>
+        <div class="hero-bottom-row">
+          <p class="hero-desc reveal-up">
+            以 WebGL 着色器为笔触，以物理引擎为骨骼，以运动曲线为呼吸。<br />
+            这里是一场关于 <strong>Three.js、GLSL、GSAP 与创意编码</strong> 的实时交互实验。
+          </p>
+          <div class="hero-actions reveal-up">
+            <button class="btn-primary magnetic" data-scroll="#physics" data-cursor="探索">
+              <span>进入实验室</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+            </button>
+            <button class="btn-ghost magnetic" id="hero-pulse-btn" data-cursor="冲击">
+              <span class="mono">TRIGGER PULSE</span>
+              <span class="pulse-icon"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero 参数控制浮窗 -->
+      <div class="hero-dock">
+        <div class="dock-header mono">
+          <span>SHADER PARAMETERS</span>
+          <button class="dock-collapse" id="dock-collapse" aria-label="收起控制面板">—</button>
+        </div>
+        <div class="dock-body" id="dock-body">
+          <label class="slider-row mono">
+            <span>噪声形变</span>
+            <input type="range" id="hero-distortion" min="0" max="1.2" step="0.01" value="0.32" />
+            <output id="hero-distortion-val">0.32</output>
+          </label>
+          <label class="slider-row mono">
+            <span>演化速度</span>
+            <input type="range" id="hero-speed" min="0" max="2.5" step="0.05" value="0.8" />
+            <output id="hero-speed-val">0.80</output>
+          </label>
+          <label class="slider-row mono">
+            <span>辉光强度</span>
+            <input type="range" id="hero-bloom" min="0" max="2.2" step="0.05" value="0.55" />
+            <output id="hero-bloom-val">0.55</output>
+          </label>
+          <div class="dock-toggles">
+            <button class="chip mono" id="hero-wireframe" data-cursor="切换">WIREFRAME: OFF</button>
+            <button class="chip mono" id="hero-preset" data-cursor="切换">FORM: ORGANIC</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-hud mono">
+        <span id="hud-drawcalls">CORE TRIS: 81,920</span>
+        <span id="hud-vertices">GPU PARTICLES: 7,500</span>
+        <span class="scroll-hint">SCROLL TO EXPLORE <i></i></span>
+      </div>
+    </section>
+
+    <!-- 跑马灯 -->
+    <div class="marquee-band" aria-hidden="true">
+      <div class="marquee-track mono">
+        <span>THREE.JS</span><i>✦</i><span>GLSL SHADERS</span><i>✦</i><span>GSAP MOTION</span><i>✦</i><span>LENIS SMOOTH SCROLL</span><i>✦</i><span>MATTER.JS PHYSICS</span><i>✦</i><span>CREATIVE CODING</span><i>✦</i>
+        <span>THREE.JS</span><i>✦</i><span>GLSL SHADERS</span><i>✦</i><span>GSAP MOTION</span><i>✦</i><span>LENIS SMOOTH SCROLL</span><i>✦</i><span>MATTER.JS PHYSICS</span><i>✦</i><span>CREATIVE CODING</span><i>✦</i>
+      </div>
+    </div>
+
+    <!-- 01 物理沙盒 -->
+    <section class="section" id="physics">
+      <div class="section-head">
+        <div class="section-index mono">[ 01 / PHYSICS ENGINE ]</div>
+        <h2 class="section-title reveal-split">刚体物理沙盒<span class="accent-dot">.</span></h2>
+        <p class="section-desc">基于 Matter.js 的真实刚体碰撞、摩擦与重力模拟。直接在画布中<strong>抓起方块甩出去</strong>，或者点击空白处生成新刚体。</p>
+      </div>
+      <div class="physics-layout">
+        <div class="physics-arena-wrap crosshair-card">
+          <div class="arena-topbar mono">
+            <span><span class="status-dot"></span>MATTER.RUNNER — LIVE</span>
+            <span>刚体数量: <b id="body-count">0</b></span>
+          </div>
+          <canvas id="physics-canvas" data-cursor="拖拽 / 点击"></canvas>
+          <div class="arena-hint mono">按住任意图形拖拽抛掷 · 双击画布中心引爆</div>
+        </div>
+        <aside class="control-panel">
+          <div class="panel-title mono">SIMULATION CONTROLS</div>
+          <div class="btn-grid">
+            <button class="panel-btn" data-spawn="circle" data-cursor="+1">＋ 球体</button>
+            <button class="panel-btn" data-spawn="box" data-cursor="+1">＋ 方块</button>
+            <button class="panel-btn" data-spawn="poly" data-cursor="+1">＋ 多边形</button>
+            <button class="panel-btn accent-btn" id="phys-explode" data-cursor="BOOM">✦ 中心冲击波</button>
+          </div>
+          <div class="panel-divider"></div>
+          <label class="slider-row mono">
+            <span>重力 Y</span>
+            <input type="range" id="phys-gravity" min="-2" max="2" step="0.1" value="1" />
+            <output id="phys-gravity-val">1.0</output>
+          </label>
+          <div class="btn-grid two">
+            <button class="panel-btn" id="phys-flip" data-cursor="反转">⇅ 重力翻转</button>
+            <button class="panel-btn" id="phys-reset" data-cursor="重置">↺ 重置场景</button>
+          </div>
+          <div class="panel-note">
+            <span class="mono">ENGINE SPEC</span>
+            <p>60Hz 固定步长积分 · 自定义 Canvas 渲染器 · 6 种品牌几何标签</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 02 粒子流场 -->
+    <section class="section" id="particles">
+      <div class="section-head">
+        <div class="section-index mono">[ 02 / GPU PARTICLE FIELD ]</div>
+        <h2 class="section-title reveal-split">粒子流场实验室<span class="accent-dot">.</span></h2>
+        <p class="section-desc">30,000 颗粒子在三维旋度噪声场中穿行，留下丝绸般的运动轨迹。<strong>移动鼠标</strong>引导流向，<strong>按住鼠标</strong>释放排斥力场。</p>
+      </div>
+      <div class="particle-stage crosshair-card">
+        <canvas id="particle-canvas" data-cursor="按住排斥"></canvas>
+        <div class="stage-overlay-top mono">
+          <span class="glass-pill"><span class="status-dot"></span><span id="particle-mode-label">CURL NOISE · 旋度流场</span></span>
+          <button class="glass-pill clickable" id="particle-clear" data-cursor="清屏">清屏轨迹</button>
+        </div>
+        <div class="stage-overlay-bottom">
+          <div class="mode-tabs" role="group" aria-label="粒子模式">
+            <button class="mode-tab active" data-pmode="curl" data-cursor="流场">01 旋度流场</button>
+            <button class="mode-tab" data-pmode="vortex" data-cursor="漩涡">02 引力漩涡</button>
+            <button class="mode-tab" data-pmode="galaxy" data-cursor="星系">03 双生星系</button>
+            <button class="mode-tab" data-pmode="lattice" data-cursor="晶格">04 矩阵晶格</button>
+          </div>
+          <div class="mono particle-stat" id="particle-count-label">30,000 PARTICLES</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 材质工作室 -->
+    <section class="section" id="studio">
+      <div class="section-head">
+        <div class="section-index mono">[ 03 / PBR & PROCEDURAL SHADERS ]</div>
+        <h2 class="section-title reveal-split">材质与几何工作室<span class="accent-dot">.</span></h2>
+        <p class="section-desc">实时 PMREM 环境反射、物理透射玻璃与自定义菲涅尔全息着色器。拖拽模型旋转，滚轮缩放，在右侧检查器中微调材质属性。</p>
+      </div>
+      <div class="studio-layout crosshair-card">
+        <div class="studio-viewport">
+          <canvas id="studio-canvas" data-cursor="旋转 · 缩放"></canvas>
+          <div class="viewport-badge mono">PMREM STUDIO LIGHTING · ACES FILMIC</div>
+          <div class="viewport-hint mono">左键拖拽旋转 · 右键平移 · 滚轮缩放</div>
+          <div class="geo-pills" role="group" aria-label="几何体选择">
+            <button class="geo-pill active" data-geo="torusKnot" data-cursor="几何">环面纽结</button>
+            <button class="geo-pill" data-geo="icosahedron" data-cursor="几何">二十面体</button>
+            <button class="geo-pill" data-geo="torus" data-cursor="几何">圆环</button>
+            <button class="geo-pill" data-geo="octahedron" data-cursor="几何">宝石切面</button>
+            <button class="geo-pill" data-geo="dodecahedron" data-cursor="几何">十二面体</button>
+            <button class="geo-pill" data-geo="knotThin" data-cursor="几何">三叶环结</button>
+          </div>
+        </div>
+        <aside class="studio-inspector">
+          <div class="panel-title mono">MATERIAL INSPECTOR</div>
+          <div class="material-grid">
+            <button class="mat-card active" data-mat="chrome" data-cursor="材质">
+              <span class="mat-swatch swatch-chrome"></span>
+              <span>液态铬金<small class="mono">MeshStandard</small></span>
+            </button>
+            <button class="mat-card" data-mat="glass" data-cursor="材质">
+              <span class="mat-swatch swatch-glass"></span>
+              <span>物理玻璃<small class="mono">Transmission</small></span>
+            </button>
+            <button class="mat-card" data-mat="holo" data-cursor="材质">
+              <span class="mat-swatch swatch-holo"></span>
+              <span>霓虹全息<small class="mono">GLSL Fresnel</small></span>
+            </button>
+            <button class="mat-card" data-mat="aurora" data-cursor="材质">
+              <span class="mat-swatch swatch-aurora"></span>
+              <span>极光绸缎<small class="mono">Iridescent</small></span>
+            </button>
+          </div>
+
+          <div class="inspector-group">
+            <label class="slider-row mono">
+              <span>金属度</span>
+              <input type="range" id="mat-metalness" min="0" max="1" step="0.01" value="1" />
+              <output id="mat-metalness-val">1.00</output>
+            </label>
+            <label class="slider-row mono">
+              <span>粗糙度</span>
+              <input type="range" id="mat-roughness" min="0" max="1" step="0.01" value="0.08" />
+              <output id="mat-roughness-val">0.08</output>
+            </label>
+            <label class="slider-row mono">
+              <span>旋转速度</span>
+              <input type="range" id="studio-speed" min="0" max="3" step="0.05" value="0.6" />
+              <output id="studio-speed-val">0.60</output>
+            </label>
+          </div>
+
+          <div class="inspector-color-row">
+            <span class="mono">环境补光</span>
+            <div class="color-dots">
+              <button class="color-dot active" data-light="#ccff00" style="--c:#ccff00" aria-label="青柠光"></button>
+              <button class="color-dot" data-light="#00f0ff" style="--c:#00f0ff" aria-label="青光"></button>
+              <button class="color-dot" data-light="#ff3d71" style="--c:#ff3d71" aria-label="洋红光"></button>
+              <button class="color-dot" data-light="#7b61ff" style="--c:#7b61ff" aria-label="紫光"></button>
+              <button class="color-dot" data-light="#ffffff" style="--c:#ffffff" aria-label="白光"></button>
+            </div>
+          </div>
+
+          <div class="inspector-toggles">
+            <button class="toggle-chip active" id="studio-autorotate" data-cursor="开关">自动旋转</button>
+            <button class="toggle-chip" id="studio-wireframe" data-cursor="开关">线框叠加</button>
+            <button class="toggle-chip active" id="studio-grid" data-cursor="开关">参考网格</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 04 生成艺术 -->
+    <section class="section" id="art">
+      <div class="section-head">
+        <div class="section-index mono">[ 04 / GENERATIVE ART CANVAS ]</div>
+        <h2 class="section-title reveal-split">万花筒生成画板<span class="accent-dot">.</span></h2>
+        <p class="section-desc">只需要随手涂抹，对称几何算法便会将你的笔迹绽放成曼陀罗。试试「随机绽放」，或将作品导出为高清 PNG。</p>
+      </div>
+      <div class="art-layout crosshair-card">
+        <div class="art-canvas-wrap">
+          <canvas id="art-canvas" data-cursor="绘画"></canvas>
+          <div class="art-hint mono">按住鼠标或手指拖动绘制</div>
+        </div>
+        <aside class="art-controls">
+          <div class="panel-title mono">GENERATIVE BRUSH</div>
+          <div class="control-label mono">对称轴数</div>
+          <div class="sym-grid">
+            <button class="sym-btn mono" data-sym="1">自由</button>
+            <button class="sym-btn mono" data-sym="4">4 轴</button>
+            <button class="sym-btn mono active" data-sym="8">8 轴</button>
+            <button class="sym-btn mono" data-sym="12">12 轴</button>
+            <button class="sym-btn mono" data-sym="16">16 轴</button>
+          </div>
+          <div class="control-label mono">笔触质感</div>
+          <div class="brush-grid">
+            <button class="brush-btn active" data-brush="neon" data-cursor="笔触">霓虹光丝</button>
+            <button class="brush-btn" data-brush="stardust" data-cursor="笔触">星尘粒子</button>
+            <button class="brush-btn" data-brush="ribbon" data-cursor="笔触">流光丝带</button>
+          </div>
+          <div class="control-label mono">色彩光谱</div>
+          <div class="palette-row">
+            <button class="palette active" data-palette="prism" style="--p:linear-gradient(90deg,#ff3d71,#ffd166,#ccff00,#00f0ff,#7b61ff)" aria-label="流光彩虹"></button>
+            <button class="palette" data-palette="cyber" style="--p:linear-gradient(90deg,#00f0ff,#7b61ff,#ccff00)" aria-label="赛博"></button>
+            <button class="palette" data-palette="ember" style="--p:linear-gradient(90deg,#ff3d71,#ff9f1c,#ffe600)" aria-label="烈焰"></button>
+            <button class="palette" data-palette="mono" style="--p:linear-gradient(90deg,#ffffff,#ccff00)" aria-label="单色"></button>
+          </div>
+          <label class="slider-row mono">
+            <span>笔触粗细</span>
+            <input type="range" id="art-size" min="1" max="14" step="0.5" value="3" />
+            <output id="art-size-val">3.0</output>
+          </label>
+          <div class="btn-grid two">
+            <button class="panel-btn accent-btn" id="art-bloom" data-cursor="绽放">✦ 随机绽放</button>
+            <button class="panel-btn" id="art-undo" data-cursor="撤销">↶ 撤销一笔</button>
+            <button class="panel-btn" id="art-clear" data-cursor="清空">清空画布</button>
+            <button class="panel-btn" id="art-save" data-cursor="下载">保存 PNG</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 05 微交互 BENTO -->
+    <section class="section" id="motion">
+      <div class="section-head">
+        <div class="section-index mono">[ 05 / MICRO-INTERACTIONS & GSAP ]</div>
+        <h2 class="section-title reveal-split">交互与动效陈列室<span class="accent-dot">.</span></h2>
+        <p class="section-desc">网页设计的灵魂藏在细节里。磁吸、视差、字符解码、弹簧物理与卷帘对比——把鼠标交给它们。</p>
+      </div>
+
+      <div class="bento-grid">
+        <!-- 3D 视差卡 -->
+        <div class="bento-card bento-tilt-wrap col-5" data-cursor="晃动">
+          <div class="bento-tag mono">01 / 3D TILT & SPECULAR</div>
+          <div class="tilt-card" id="tilt-card">
+            <div class="tilt-glare" id="tilt-glare"></div>
+            <div class="tilt-holo"></div>
+            <div class="tilt-content">
+              <div class="mono tilt-chip">HOLOGRAPHIC PASS</div>
+              <div class="tilt-big">DESIGN<br />IN<br />MOTION</div>
+              <div class="tilt-footer mono">
+                <span>AETHER · NO.026</span>
+                <span class="tilt-orb"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 文字解码 -->
+        <div class="bento-card col-4" id="scramble-card">
+          <div class="bento-tag mono">02 / TEXT SCRAMBLE</div>
+          <div class="scramble-lines">
+            <div class="scramble-item" data-text="CREATIVE CODE">CREATIVE CODE</div>
+            <div class="scramble-item accent-text" data-text="WEBGL SHADERS">WEBGL SHADERS</div>
+            <div class="scramble-item" data-text="交互即叙事">交互即叙事</div>
+            <div class="scramble-item muted-text" data-text="GSAP TIMELINE">GSAP TIMELINE</div>
+          </div>
+          <button class="text-link mono" id="scramble-btn" data-cursor="解码">↻ RUN DECRYPT SEQUENCE</button>
+        </div>
+
+        <!-- 弹性波浪 -->
+        <div class="bento-card col-3 elastic-card" id="wave-card" data-cursor="拨动">
+          <div class="bento-tag mono">03 / SPRING PHYSICS</div>
+          <svg class="wave-svg" id="wave-svg" viewBox="0 0 300 160" preserveAspectRatio="none">
+            <path id="wave-fill" d="M0,80 Q150,80 300,80 L300,160 L0,160 Z" />
+            <path id="wave-line" d="M0,80 Q150,80 300,80" />
+          </svg>
+          <p class="wave-caption mono" id="wave-caption">移动指针拨动琴弦</p>
+        </div>
+
+        <!-- 磁吸 + 涟漪 -->
+        <div class="bento-card col-4 magnetic-demo">
+          <div class="bento-tag mono">04 / MAGNETIC FIELD</div>
+          <div class="ripple-stage" id="ripple-stage">
+            <button class="orb-btn magnetic-strong" id="orb-btn" data-cursor="点击">
+              <span>PUSH</span>
+            </button>
+          </div>
+          <p class="mono bento-footnote">按钮自带磁吸，点击触发涟漪冲击环</p>
+        </div>
+
+        <!-- Before / After -->
+        <div class="bento-card col-5 compare-card">
+          <div class="bento-tag mono">05 / WIREFRAME ↔ RENDER</div>
+          <div class="compare-stage" id="compare-stage" data-cursor="左右拖动">
+            <div class="compare-layer compare-after">
+              <svg viewBox="0 0 500 300" preserveAspectRatio="xMidYMid slice">
+                <defs>
+                  <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b61ff"/><stop offset="0.5" stop-color="#ff3d71"/><stop offset="1" stop-color="#ffd166"/></linearGradient>
+                  <radialGradient id="g2" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ccff00" stop-opacity="0.9"/><stop offset="1" stop-color="#00f0ff" stop-opacity="0"/></radialGradient>
+                </defs>
+                <rect width="500" height="300" fill="#121226" />
+                <circle cx="350" cy="100" r="150" fill="url(#g2)" />
+                <g id="compare-art-solid"></g>
+              </svg>
+              <span class="compare-label right mono">SHADED</span>
+            </div>
+            <div class="compare-layer compare-before" id="compare-before">
+              <svg viewBox="0 0 500 300" preserveAspectRatio="xMidYMid slice">
+                <rect width="500" height="300" fill="#0c0f14" />
+                <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+                  <path d="M0 60H500M0 120H500M0 180H500M0 240H500M100 0V300M200 0V300M300 0V300M400 0V300" />
+                </g>
+                <g id="compare-art-wire"></g>
+              </svg>
+              <span class="compare-label left mono">WIREFRAME</span>
+            </div>
+            <div class="compare-handle" id="compare-handle"><span>⇔</span></div>
+            <input type="range" id="compare-range" min="0" max="100" value="50" aria-label="对比滑块" />
+          </div>
+        </div>
+
+        <!-- 数据指标 -->
+        <div class="bento-card col-3 stats-card">
+          <div class="bento-tag mono">06 / METRICS</div>
+          <div class="metric-row"><strong class="counter" data-target="30000" data-format="k">0</strong><span class="mono">实时粒子数</span></div>
+          <div class="metric-row"><strong class="counter" data-target="60">0</strong><span class="mono">目标帧率 FPS</span></div>
+          <div class="metric-row"><strong class="counter" data-target="100">0</strong><span class="mono">纯代码绘制 %</span></div>
+          <div class="neon-switch-row">
+            <span class="mono">环境网格叠加</span>
+            <button class="neon-switch" id="grid-overlay-switch" role="switch" aria-checked="false" aria-label="切换全局网格背景"><span></span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="site-footer" id="footer">
+      <div class="footer-cta">
+        <div class="mono footer-eyebrow">END OF DEMO — 实验仍在继续</div>
+        <h2 class="footer-title">不止于像素<span class="accent-dot">.</span><br /><span class="outline-text">更关乎体验</span></h2>
+        <button class="back-top-btn magnetic" data-scroll="#hero" data-cursor="起飞">
+          <span>回到宇宙</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </div>
+      <div class="footer-bottom mono">
+        <span>© 2026 AETHER DIGITAL LAB</span>
+        <span class="footer-stack">THREE.JS · GLSL · GSAP · LENIS · MATTER.JS · CANVAS 2D</span>
+        <span>BEIJING <b id="clock-value">00:00:00</b></span>
+      </div>
+    </footer>
+  </main>
+
+  <!-- 全局网格背景层 -->
+  <div class="global-blueprint" id="global-blueprint" aria-hidden="true"></div>
+
+  <!-- Toast 提示 -->
+  <div class="toast mono" id="toast" role="status"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
